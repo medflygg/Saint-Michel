@@ -119,7 +119,7 @@ figcaption { padding: .7rem 1rem; }
 .system-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--edge); border-left: 1px solid var(--edge); }
 .system-grid a { display: block; min-height: 9.5rem; padding: 1.18rem; border-right: 1px solid var(--edge); border-bottom: 1px solid var(--edge); background: #1b1e18; }
 .system-grid a:hover { background: #252a21; }
-.system-grid a:last-child { grid-column: span 2; }
+.system-grid a:nth-last-child(-n + 3) { grid-column: span 2; }
 .system-grid h3, .workflow-grid h3 { font: 600 1.06rem/1.3 var(--sans); letter-spacing: normal; margin-bottom: .45rem; }
 .system-grid h3 { color: var(--accent); }
 .system-grid p, .workflow-grid p { color: var(--muted); font-size: .96rem; }
@@ -181,22 +181,18 @@ figcaption { padding: .7rem 1rem; }
 }
 
 
-[data-compare="fsr"] .comparison-media { --ratio: 16 / 8; }
-.comparison-placeholder { position: absolute; inset: 0; background-image: linear-gradient(#c1cdb317 1px, transparent 1px), linear-gradient(90deg, #c1cdb317 1px, transparent 1px); background-size: 2rem 2rem; display: grid; align-items: end; padding: .9rem; color: var(--muted); font-size: .86rem; }
-.comparison-placeholder.comparison-left { background-color: #283122; }
-.comparison-placeholder.comparison-right { background-color: #342d27; justify-items: end; }
-.benchmark-spec dd[data-metrics] { color: var(--text); font-variant-numeric: tabular-nums; }
-@media (max-width: 660px) {
-  .comparison-placeholder { padding: .4rem; font-size: .75rem; }
-}
-
 .video-slot { margin-top: 1.4rem; background: #181c16; border: 1px solid var(--edge); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .72fr); align-items: stretch; }
 .video-poster { position: relative; aspect-ratio: 16 / 9; min-width: 0; background: #252b22; }
-.video-poster img { width: 100%; height: 100%; object-fit: cover; }
+.video-poster img, .video-poster video { width: 100%; height: 100%; object-fit: cover; display: block; background: #10140f; }
 .video-poster span { position: absolute; left: .75rem; top: .75rem; background: #161a13eb; border: 1px solid #576050; color: var(--text); padding: .3rem .5rem; font-size: .78rem; font-weight: 600; }
 .video-slot figcaption { align-self: center; padding: clamp(.85rem, 3vw, 2rem); display: grid; gap: .6rem; font-size: 1rem; }
 .video-slot strong { color: var(--text); font: 400 clamp(1.3rem, 2.7vw, 2rem)/1.14 var(--serif); }
-#video-generator img, #video-traffic img { object-fit: contain; }
+#video-generator img, #video-traffic video { object-fit: contain; }
+.foliage-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+.foliage-comparison figure { border: 1px solid var(--edge); background: #151913; margin: 0; }
+.foliage-comparison video { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; display: block; background: #10140f; }
+.foliage-comparison figcaption { padding: .7rem 1rem; color: var(--muted); font-size: .9rem; }
+@media (max-width: 660px) { .foliage-comparison { grid-template-columns: minmax(0, 1fr); } }
 .technical-note { background: #20251d; border: 1px solid var(--edge); margin-top: 1.4rem; padding: clamp(1rem, 3vw, 1.8rem); }
 .technical-note h3 { margin-bottom: .65rem; font-size: clamp(1.45rem, 3vw, 2.3rem); }
 .technical-note p { max-width: 76ch; color: var(--muted); }
@@ -238,10 +234,4 @@ figcaption { padding: .7rem 1rem; }
 .weather-player video { width: 100%; height: 100%; object-fit: contain; }
 .weather-placeholder { width: 100%; height: 100%; display: grid; place-content: center; gap: .35rem; text-align: center; color: var(--muted); background: linear-gradient(145deg, #293329, #171c16); }
 .weather-placeholder strong { color: var(--text); font: 400 clamp(1.6rem, 3vw, 2.5rem)/1.1 var(--serif); }
-.foliage-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
-.foliage-comparison figure { border: 1px solid var(--edge); background: #151913; }
-.foliage-video-placeholder { aspect-ratio: 16 / 9; display: grid; align-content: center; justify-items: center; gap: .5rem; padding: 1rem; text-align: center; background: linear-gradient(145deg, #2c382a, #181c17); color: var(--muted); }
-.foliage-video-placeholder span { color: var(--accent); font-size: .8rem; letter-spacing: .12em; }
-.foliage-video-placeholder strong { color: var(--text); }
-@media (max-width: 660px) { .foliage-comparison { grid-template-columns: minmax(0, 1fr); } }
 

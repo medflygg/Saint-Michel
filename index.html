@@ -7,9 +7,9 @@
 <meta name="theme-color" content="#151713">
 <title>Saint-Michel — ArchViz &amp; Technical Art</title>
 <link rel="preload" as="image" href="assets/hero.webp">
-<link rel="stylesheet" href="style.css?v=shots-6">
+<link rel="stylesheet" href="style.css?v=shots-7">
 <script src="footprint.js" defer></script>
-<script src="app.js?v=shots-6" defer></script>
+<script src="app.js?v=shots-7" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
@@ -26,7 +26,7 @@
         <p class="eyebrow"><span></span>КЕЙС ARCHVIZ И TECHNICAL ART</p>
         <h1 id="title">Saint<span>–</span>Michel</h1>
         <p class="hero-description">Площадь Сен-Мишель в Unreal Engine.<br>Геоданные для 5×5 км окружающего Парижа.</p>
-        <p class="author-credit">Проект собран лично мной.</p>
+        <p class="author-credit">Я собрал весь проект самостоятельно.</p>
         <a class="primary" href="#systems">Что сделано</a>
         <a class="hero-secondary" href="#pipeline">Посмотреть генератор</a>
       </div>
@@ -46,7 +46,8 @@
       <a href="#traffic"><h3>Городской трафик</h3><p>Движение машин и автобусов по сети полос ZoneGraph с фазами проезда и приоритетом на пересечениях.</p></a>
       <a href="#reimport"><h3>Интеграция GeoGIS</h3><p>Застройка и рельеф из геоданных на 5×5 км вокруг площади. Обновление фона по стабильным ID.</p></a>
       <a href="#pipeline"><h3>Генерация типовых зданий</h3><p>Подбор подходящего типового здания по параметрам GeoGIS, воссоздание из его модулей и постановка на карту.</p></a>
-      <a href="#rendering"><h3>Оптимизация</h3><p>Повторное использование геометрии, дальний LOD транспорта и диагностика рендеринга.</p></a>
+        <a href="#rendering"><h3>Оптимизация</h3><p>Работа с Render Passes в исходниках Unreal Engine, настройка и оптимизация Virtual Shadow Maps (VSM), повторное использование геометрии и дальний LOD транспорта.</p></a>
+        <a href="#asset-validation"><h3>Валидация и исправление ассетов</h3><p>Проверка мешей, материалов, LOD и настроек Nanite. Исправление выявленных проблем в ассетах сцены.</p></a>
     </div>
   </section>
   <section class="scene frame section" id="scene" aria-labelledby="scene-title">
@@ -68,7 +69,11 @@
     </div>
     <p class="section-note"><a class="evidence-link" href="#poi">Как работают точки интереса и карточки квартир</a></p>
       <figure class="video-slot" id="video-tour">
-        <div class="video-poster"><img src="assets/overview.webp" alt="" loading="lazy"><span>МЕСТО ДЛЯ ВИДЕО · 25–35 С</span></div>
+        <div class="video-poster">
+          <video controls playsinline preload="metadata" poster="assets/overview.webp">
+            <source src="assets/videos/walkthrough.mp4" type="video/mp4">
+          </video>
+        </div>
         <figcaption><strong>Маршрут по сцене</strong><span>Общий план района, спуск к фонтану, прогулка, выбор квартиры и смена отделки.</span></figcaption>
       </figure>
   </section>
@@ -130,7 +135,7 @@
         </figcaption>
       </figure>
       <div class="workflow-grid">
-        <div><h3>Подбор типового проекта</h3><p>Для дома № 3 берём контур IGN BD TOPO, высоту 19,1 м и семь надземных уровней. Генератор сопоставляет длины фасадов и высоту с доступными типовыми проектами и проверяет, как их модули раскладываются по участку.</p></div>
+        <div><h3>Подбор типового проекта</h3><p>Для дома № 3 генератор использует контур IGN BD TOPO, высоту 19,1 м и семь надземных уровней. Он сопоставляет длины фасадов и высоту с доступными типовыми проектами и проверяет, как их модули раскладываются по участку.</p></div>
         <div><h3>Автоматическая раскладка</h3><p>Пилот использует модули типового парижского фасада, чтобы воспроизвести пропорции дома № 3: модуль первого этажа, фасадные секции 3 и 6 м, карниз и мансарду. Секции раскладываются по сторонам реального контура.</p></div>
         <div><h3>Постановка и обновление</h3><p>Художник сравнивает GIS-объём и сборку и проверяет входы, углы, балконы и стыки крыши. Генератор может поставить здание в активный уровень по координатам и обновить его по ID.</p></div>
       </div>
@@ -192,13 +197,21 @@
       </div>
       <div class="technical-note" id="snow">
         <h3>Снег, Wetness и Puddles</h3>
-        <p>Погодный слой вынесен в Material Function и подключён к Master Materials. Один и тот же слой добавляет снег, намокание и лужи поверх базовых материалов сцены.</p>
-        <p>Traces колёс передают точки контакта в локальный Render Target. Дорожный шейдер читает из него маску следов и меняет Normal снега в местах контакта. Погодные particles работают вокруг персонажа, а маска обновляется только рядом с Pawn.</p>
+        <p>При смене погоды снег и лужи накапливаются постепенно. Когда теплеет, снег постепенно тает. За эти переходы отвечает общая Material Function, подключённая к Master Materials сцены.</p>
+        <p>Снег реагирует на движущиеся объекты в реальном времени. Например, колёса проезжающих машин оставляют следы по фактическим точкам контакта с дорогой. Traces колёс записывают маску следов в локальный Render Target рядом с игроком, а шейдер меняет по ней Normal снега.</p>
       </div>
       <figure class="video-slot" id="video-snow">
-        <div class="video-poster"><img src="assets/traffic-live.webp" alt="" loading="lazy"><span>МЕСТО ДЛЯ ВИДЕО · 8–12 С</span></div>
-        <figcaption><strong>Контакт колёс со снегом</strong><span>Низкая камера у колеса. Переход от чистого асфальта к заснеженному участку при снежной погоде.</span></figcaption>
+        <div class="video-poster">
+          <video controls playsinline preload="metadata" poster="assets/traffic-live.webp">
+            <source src="assets/videos/snow-tires.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption><strong>Контакт колёс со снегом</strong><span>На заснеженном участке следы появляются под колёсами по мере движения машины.</span></figcaption>
       </figure>
+      <div class="technical-note" id="dynamic-audio">
+        <h3>Динамический звук окружения</h3>
+        <p>Звуки окружения меняются в зависимости от того, где находится игрок и какая сейчас погода.</p>
+      </div>
     </div>
   </section>
   <section class="section frame" id="interface" aria-labelledby="interface-title">
@@ -252,7 +265,11 @@
       </figure>
       <p class="section-note">В двух десятиминутных тестах работали 26 машин, включая два автобуса. Замкнутая сеть позволяет им продолжать маршрут через мосты и набережную.</p>
       <figure class="video-slot" id="video-traffic">
-        <div class="video-poster"><img src="assets/traffic-scheme.webp?v=1" alt="" loading="lazy"><span>МЕСТО ДЛЯ ВИДЕО · 12–18 С</span></div>
+        <div class="video-poster">
+          <video controls playsinline preload="metadata" poster="assets/traffic-scheme.webp">
+            <source src="assets/videos/traffic-logic.mp4" type="video/mp4">
+          </video>
+        </div>
         <figcaption><strong>Очередность проезда</strong><span>Два входящих потока в одном кадре. Поворот, уступка и возобновление движения после освобождения проезда.</span></figcaption>
       </figure>
     </div>
@@ -260,7 +277,7 @@
   <section class="reimport frame section" id="reimport" aria-labelledby="reimport-title">
     <div class="section-head">
       <div><p class="kicker"><span></span>GEOJSON · IGN BD TOPO · NANITE</p><h2 id="reimport-title">Интеграция GeoGIS</h2></div>
-      <p>Вокруг площади подготовили GIS-застройку и рельеф на участке 5×5 км. Для городского фона обработали 37 599 контуров зданий и восемь карт высот. В основной сцене проверены 2 223 фоновых здания на 34 Nanite-тайлах.</p>
+        <p>Я подготовил GIS-застройку и рельеф на участке 5×5 км вокруг площади. Для городского фона обработал 37 599 контуров зданий и восемь карт высот. В основной сцене проверил 2 223 фоновых здания на 34 Nanite-тайлах.</p>
     </div>
     <div class="reimport-grid">
       <figure class="gis-coverage">
@@ -278,24 +295,16 @@
     <div class="frame">
       <div class="section-head">
         <div><p class="kicker"><span></span>ПРОФИЛИРОВАНИЕ И ОПТИМИЗАЦИЯ</p><h2 id="rendering-title">Качество кадра и стоимость сцены</h2></div>
-        <p>Сравниваем число уникальных мешей для фоновой застройки и разбираем, как параметры освещения и сглаживания влияют на кадр.</p>
+        <p>Повторное использование мешей для фоновой застройки, исправления освещения и сравнение режимов сглаживания.</p>
       </div>
       <div class="stat-band"><div><span>Уникальные меши в анализе GIS</span><strong>36 558 → 18 539</strong></div><div><span>Сокращение числа мешей</span><strong>−49,29%</strong></div><p>Офлайн-сравнение вариантов повторного использования геометрии. Числа относятся к набору GIS, а стоимость кадра измеряется отдельно.</p></div>
-      <div class="subsection-head"><h3>Внезапные засветки в кадре</h3><p>Воспроизвели засветку на фиксированной камере и отдельно проверили вклад непрямого света Lumen и экранных трассировок. Разделитель показывает одну из диагностических проверок.</p></div>
-      <figure class="comparison" data-compare="lumen">
-        <div class="comparison-media">
-          <img class="comparison-right" src="assets/lumen-off.webp" alt="Та же камера после отключения непрямого рассеянного света" loading="lazy" draggable="false">
-          <img class="comparison-left" src="assets/lumen-on.webp" alt="Ночная улица с включённым непрямым рассеянным светом" loading="lazy" draggable="false">
-          <span class="comparison-label comparison-label-left" aria-hidden="true">Lumen GI включён</span>
-          <span class="comparison-label comparison-label-right" aria-hidden="true">Lumen GI выключен</span>
-          <span class="comparison-line" aria-hidden="true"><span>‹ ›</span></span>
-          <input type="range" min="0" max="100" step="1" value="50" aria-label="Разделитель кадров. Слева — Lumen GI включён, справа — Lumen GI выключен" aria-valuetext="50% изображения слева">
-        </div>
-        <figcaption>Фиксированный ракурс. Слева непрямой рассеянный свет включён, справа выключен.</figcaption>
-      </figure>
+      <div class="technical-note" id="lighting-transitions">
+        <h3>Исправление засветок при смене погоды и времени суток</h3>
+        <p>Я исправил внезапные засветки, которые появлялись в кадре при смене погоды и времени суток. Для диагностики воспроизвёл артефакт на фиксированной камере и проверил вклад Lumen GI и Screen Traces.</p>
+      </div>
       <div class="technical-note" id="translucent">
         <h3>Translucent · выделение квартир</h3>
-        <p>Новый материал выделяет квартиру прозрачной заливкой и тонким контуром. Контур сглаживается в экранных координатах, а заливка учитывает глубину и экспозицию. Выбранная зона читается днём и ночью без мигания и пересвеченного контура.</p><p>Для полупрозрачных поверхностей также настроили реактивную маску FSR. Усилили подавление данных прошлых кадров, чтобы уменьшить шлейфы при движении.</p>
+        <p>Новый материал выделяет квартиру прозрачной заливкой и тонким контуром. Контур сглаживается в экранных координатах, а заливка учитывает глубину и экспозицию. Выбранная зона читается днём и ночью без мигания и пересвеченного контура.</p><p>Для полупрозрачных поверхностей я настроил Reactive Mask в FSR и уменьшил вес истории, чтобы сократить шлейфы при движении.</p>
       </div>
       <div class="technical-note" id="emissive">
         <h3>Оптимизация emissive-материалов</h3>
@@ -303,10 +312,20 @@
       </div>
       <div class="technical-note" id="foliage-fsr">
         <h3>Nanite, анимация листвы и FSR</h3>
-        <p>Для анимированных деревьев настроили Velocity Output: запись Motion Vectors для World Position Offset перенесена из Depth Prepass в Base Pass, также включён Velocity для деформируемых вершин. FSR использует эти данные при Temporal Reconstruction листвы.</p>
+        <p>Для анимированных деревьев я перенёс запись Motion Vectors для World Position Offset из Depth Prepass в Base Pass и включил Velocity Output для деформируемых вершин. FSR использует эти данные при Temporal Reconstruction листвы.</p>
         <div class="foliage-comparison">
-          <figure><div class="foliage-video-placeholder"><span>BEFORE</span><strong>До настройки Motion Vectors</strong><small>Место для видео</small></div><figcaption>Исходная анимация листвы с FSR</figcaption></figure>
-          <figure><div class="foliage-video-placeholder"><span>AFTER</span><strong>После настройки Motion Vectors</strong><small>Место для видео</small></div><figcaption>Тот же ракурс и движение камеры</figcaption></figure>
+          <figure>
+            <video controls playsinline preload="metadata">
+              <source src="assets/videos/tree-velocity-before.mp4" type="video/mp4">
+            </video>
+            <figcaption>До настройки Motion Vectors</figcaption>
+          </figure>
+          <figure>
+            <video controls playsinline preload="metadata">
+              <source src="assets/videos/tree-velocity-after.mp4" type="video/mp4">
+            </video>
+            <figcaption>После настройки Motion Vectors</figcaption>
+          </figure>
         </div>
       </div>
       <div class="technical-note" id="reflection-source">
@@ -315,24 +334,21 @@
         <p><strong>Предложенное изменение.</strong> Для <code>DownsampleFactor=2</code> объединить Temporal Reprojection и Spatial Filtering в одном Pass на пониженном разрешении. Проверка включает GPU Time, объём History Buffers и стабильность отражений на неподвижной и движущейся камере.</p>
         <p class="section-note">Статус — проект оптимизации. Реализация и парный замер ещё впереди.</p>
       </div>
+      <div class="technical-note" id="virtual-shadow-maps">
+        <h3>Оптимизация Virtual Shadow Maps</h3>
+        <p>Я профилировал Shadow Depths и настраивал VSM с учётом стоимости отрисовки теней от растительности.</p>
+      </div>
       <div class="technical-note" id="rendertrace">
         <h3>Стабильный разбор GPU-трасс</h3>
-        <p>В исходниках Unreal Insights исправили обработку незавершённых интервалов командных списков в RenderTrace. После пересборки анализатор смог открыть и проблемную, и свежую трассы.</p>
+        <p>В исходниках Unreal Insights я исправил обработку незавершённых интервалов командных списков в RenderTrace. После пересборки анализатор смог открыть и проблемную, и свежую трассы.</p>
       </div>
       <div class="benchmark" id="fsr">
-        <div class="subsection-head"><h3>Native AA и FSR Quality</h3><p>Для парного теста фиксируем камеру, погоду и выходное разрешение при включённом Nanite. В обоих режимах выключаем генерацию кадров и динамическое разрешение. После прогрева сравниваем медианный FPS и время GPU.</p></div>
+        <div class="subsection-head"><h3>Native AA и FSR Quality</h3><p>Условия парного теста одинаковы для обоих режимов. Камера, погода и выходное разрешение фиксированы, Nanite включён, генерация кадров и динамическое разрешение выключены. Метрики после прогрева — медианный FPS и время GPU.</p></div>
         <dl class="benchmark-spec"><div><dt>Native AA · FSR выкл.</dt><dd>TSR при 100% масштабе</dd><dd data-metrics="native">— FPS · — мс GPU</dd></div><div><dt>FSR Quality · FSR вкл.</dt><dd>Пресет Quality при том же выходном разрешении</dd><dd data-metrics="fsr">— FPS · — мс GPU</dd></div></dl>
-        <figure class="comparison" data-compare="fsr">
-        <div class="comparison-media">
-          <div class="comparison-placeholder comparison-right" aria-hidden="true">Кадр FSR Quality</div>
-          <div class="comparison-placeholder comparison-left" aria-hidden="true">Кадр Native AA</div>
-          <span class="comparison-label comparison-label-left" aria-hidden="true">Native AA</span>
-          <span class="comparison-label comparison-label-right" aria-hidden="true">FSR Quality</span>
-          <span class="comparison-line" aria-hidden="true"><span>‹ ›</span></span>
-          <input type="range" min="0" max="100" step="1" value="50" aria-label="Разделитель кадров. Слева — Native AA, справа — FSR Quality" aria-valuetext="50% изображения слева">
-        </div>
-        <figcaption>Места для парных кадров Unreal Engine. Перетащи разделитель, чтобы проверить сравнение.</figcaption>
-      </figure>
+      </div>
+      <div class="technical-note" id="asset-validation">
+        <h3>Валидация и исправление ассетов</h3>
+        <p>Я проверил Static Meshes в редакторе Unreal Engine, включая геометрию, слоты материалов, LOD и настройки Nanite. По результатам проверки исправил проблемные ассеты сцены.</p>
       </div>
     </div>
   </section>
