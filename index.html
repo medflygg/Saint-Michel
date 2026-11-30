@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#151713">
 <title>Saint-Michel — ArchViz &amp; Technical Art</title>
 <link rel="preload" as="image" href="assets/hero.webp">
-<link rel="stylesheet" href="style.css?v=shots-7">
+<link rel="stylesheet" href="style.css?v=contacts-1">
 <script src="footprint.js" defer></script>
 <script src="app.js?v=shots-7" defer></script>
 </head>
@@ -154,7 +154,11 @@
         <p><a class="evidence-link" href="https://cdn.paris.fr/paris/2020/04/15/ac5751141d533244228102bfceed7d49.pdf">Commission du Vieux Paris, стр. 29–31</a></p>
       </details>
       <figure class="video-slot" id="video-generator">
-        <div class="video-poster"><img src="assets/editor.webp" alt="" loading="lazy"><span>МЕСТО ДЛЯ ВИДЕО · 20–30 С</span></div>
+        <div class="video-poster">
+          <video controls playsinline preload="metadata" poster="assets/editor.webp">
+            <source src="assets/videos/generator-walkthrough.mp4" type="video/mp4">
+          </video>
+        </div>
         <figcaption><strong>От адреса до постановки на карту</strong><span>Поиск адреса, подбор типового проекта, сравнение GIS-объёма и сборки, постановка здания в уровень.</span></figcaption>
       </figure>
     </div>
@@ -343,8 +347,12 @@
         <p>В исходниках Unreal Insights я исправил обработку незавершённых интервалов командных списков в RenderTrace. После пересборки анализатор смог открыть и проблемную, и свежую трассы.</p>
       </div>
       <div class="benchmark" id="fsr">
-        <div class="subsection-head"><h3>Native AA и FSR Quality</h3><p>Условия парного теста одинаковы для обоих режимов. Камера, погода и выходное разрешение фиксированы, Nanite включён, генерация кадров и динамическое разрешение выключены. Метрики после прогрева — медианный FPS и время GPU.</p></div>
-        <dl class="benchmark-spec"><div><dt>Native AA · FSR выкл.</dt><dd>TSR при 100% масштабе</dd><dd data-metrics="native">— FPS · — мс GPU</dd></div><div><dt>FSR Quality · FSR вкл.</dt><dd>Пресет Quality при том же выходном разрешении</dd><dd data-metrics="fsr">— FPS · — мс GPU</dd></div></dl>
+        <div class="subsection-head"><h3>Native AA и FSR Quality</h3><p>2560 × 1440 (QHD) · AMD Radeon RX 9070 XT · AMD Ryzen 7 5700X3D</p></div>
+        <dl class="benchmark-spec">
+          <div><dt>Native AA · FSR выкл.</dt><dd>TSR при 100% масштабе</dd><dd data-metrics="native">60 FPS</dd></div>
+          <div><dt>FSR Quality · FSR вкл.</dt><dd>Пресет Quality при том же выходном разрешении</dd><dd data-metrics="fsr">90 FPS</dd></div>
+        </dl>
+        <p class="section-note">Камера и погода одинаковы в обоих режимах. Nanite включён, генерация кадров и динамическое разрешение выключены.</p>
       </div>
       <div class="technical-note" id="asset-validation">
         <h3>Валидация и исправление ассетов</h3>
@@ -353,6 +361,29 @@
     </div>
   </section>
 </main>
-<footer class="bottom"><div class="frame"><div><a class="wordmark" href="#main">Saint<span>–</span>Michel</a><p>ArchViz и Technical Art в Unreal Engine</p></div><a class="back" href="#main">К началу кейса</a></div></footer>
+<footer class="bottom">
+  <div class="frame">
+    <div>
+      <a class="wordmark" href="#main">Saint<span>–</span>Michel</a>
+      <p>ArchViz и Technical Art в Unreal Engine</p>
+    </div>
+    <nav class="contact-links" aria-label="Контакты">
+      <a href="mailto:corolkovnikita@gmail.com">corolkovnikita@gmail.com</a>
+      <a href="https://t.me/sprtbx">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M21.7 3.5 2.9 10.8c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 11.2-7.1c.5-.3 1-.1.6.3l-9.1 8.2-.4 5c.6 0 .8-.3 1.2-.6l2.3-2.2 4.9 3.6c.9.5 1.6.2 1.8-.8l3.1-14.9c.3-1.3-.5-2.1-1.4-1.8Z"/>
+        </svg>
+        <span>Telegram</span>
+      </a>
+      <a href="https://www.linkedin.com/in/nikita-korolkov-a4ba77355/">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20.5 2h-17A1.5 1.5 0 0 0 2 3.5v17A1.5 1.5 0 0 0 3.5 22h17a1.5 1.5 0 0 0 1.5-1.5v-17A1.5 1.5 0 0 0 20.5 2ZM8 19H5V9.5h3V19ZM6.5 8.3a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4ZM19 19h-3v-4.6c0-1.1 0-2.5-1.5-2.5s-1.7 1.2-1.7 2.4V19h-3V9.5h2.9v1.3h.1a3.2 3.2 0 0 1 2.8-1.5c3.1 0 3.4 2 3.4 4.5V19Z"/>
+        </svg>
+        <span>LinkedIn</span>
+      </a>
+    </nav>
+    <a class="back" href="#main">К началу кейса</a>
+  </div>
+</footer>
 </body>
 </html>
