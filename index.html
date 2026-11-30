@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Интерактивный кейс ArchViz и Technical Art в Unreal Engine. Площадь Сен-Мишель, генерация модульных зданий из геоданных и обновление городского окружения.">
+<meta name="theme-color" content="#151713">
+<title>Saint-Michel — ArchViz &amp; Technical Art</title>
+<link rel="preload" as="image" href="assets/hero.webp">
+<link rel="stylesheet" href="style.css?v=shots-6">
+<script src="footprint.js" defer></script>
+<script src="app.js?v=shots-6" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top">
+  <a class="wordmark" href="#main" aria-label="Saint-Michel, к началу">Saint<span>–</span>Michel</a>
+  <nav aria-label="Разделы кейса"><a href="#systems">Что сделано</a><a href="#scene">Сцена</a><a href="#pipeline">Генератор</a><a href="#rendering">Оптимизация</a></nav>
+  <span class="top-meta">ПАРИЖ / UNREAL ENGINE</span>
+</header>
+<main id="main">
+  <section class="hero" aria-labelledby="title">
+    <img class="hero-image" src="assets/hero.webp" alt="Дневной кадр фонтана Сен-Мишель и фасадов площади" fetchpriority="high" width="2560" height="1245">
+    <div class="hero-inner frame">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span>КЕЙС ARCHVIZ И TECHNICAL ART</p>
+        <h1 id="title">Saint<span>–</span>Michel</h1>
+        <p class="hero-description">Площадь Сен-Мишель в Unreal Engine.<br>Геоданные для 5×5 км окружающего Парижа.</p>
+        <p class="author-credit">Проект собран лично мной.</p>
+        <a class="primary" href="#systems">Что сделано</a>
+        <a class="hero-secondary" href="#pipeline">Посмотреть генератор</a>
+      </div>
+      <p class="hero-location">48.8531° N &nbsp; 2.3437° E<br><span>Площадь Сен-Мишель, Париж</span></p>
+    </div>
+  </section>
+  <section class="systems frame section" id="systems" aria-labelledby="systems-title">
+    <div class="section-head">
+      <div><p class="kicker"><span></span>СЦЕНА И ИНСТРУМЕНТЫ</p><h2 id="systems-title">Что сделано</h2></div>
+      <p>Интерактивная площадь Сен-Мишель, городской контекст из геоданных и инструменты для сборки и обновления кварталов в Unreal Engine.</p>
+    </div>
+    <div class="system-grid">
+      <a href="#scene"><h3>Режимы просмотра</h3><p>Обзор района с интерактивными POI, прогулка по улицам и переход из карточки квартиры в интерьер.</p></a>
+      <a href="#weather"><h3>Погода и время суток</h3><p>Динамическая система времени суток и погоды, включая дождь, снег и реакцию дороги на транспорт.</p></a>
+      <a href="#interior"><h3>Интерактив в интерьере</h3><p>Настройка оттенков стен и мебели с возвратом к исходной отделке.</p></a>
+      <a href="#interface"><h3>UI и навигация</h3><p>C++ HUD, состояние между картами и отключение Tick у скрытых POI.</p></a>
+      <a href="#traffic"><h3>Городской трафик</h3><p>Движение машин и автобусов по сети полос ZoneGraph с фазами проезда и приоритетом на пересечениях.</p></a>
+      <a href="#reimport"><h3>Интеграция GeoGIS</h3><p>Застройка и рельеф из геоданных на 5×5 км вокруг площади. Обновление фона по стабильным ID.</p></a>
+      <a href="#pipeline"><h3>Генерация типовых зданий</h3><p>Подбор подходящего типового здания по параметрам GeoGIS, воссоздание из его модулей и постановка на карту.</p></a>
+      <a href="#rendering"><h3>Оптимизация</h3><p>Повторное использование геометрии, дальний LOD транспорта и диагностика рендеринга.</p></a>
+    </div>
+  </section>
+  <section class="scene frame section" id="scene" aria-labelledby="scene-title">
+    <div class="section-head">
+      <div><p class="kicker"><span></span>АРХВИЗ</p><h2 id="scene-title">Три режима просмотра</h2></div>
+      <p>В обзоре можно выбирать объекты района и квартиры. В прогулке можно осмотреть улицу от первого лица. Из карточки квартиры доступен переход в интерьер.</p>
+    </div>
+    <div class="gallery" data-gallery>
+      <div class="gallery-view scene-gallery"><img id="gallery-image" src="assets/scene-day.webp" alt="Дневной кадр площади Сен-Мишель с фонтаном и фасадами" width="2400" height="1119" loading="lazy"></div>
+      <div class="gallery-footer">
+        <p id="gallery-caption" aria-live="polite">День: фонтан и фасады площади с уровня улицы</p>
+        <div class="gallery-buttons" role="group" aria-label="Ракурсы сцены">
+          <button type="button" class="gallery-button" data-shot="0" aria-pressed="true">День</button>
+          <button type="button" class="gallery-button" data-shot="1" aria-pressed="false">Ночь</button>
+          <button type="button" class="gallery-button" data-shot="2" aria-pressed="false">Фасад</button>
+          <button type="button" class="gallery-button" data-shot="3" aria-pressed="false">Интерьер</button>
+        </div>
+      </div>
+    </div>
+    <p class="section-note"><a class="evidence-link" href="#poi">Как работают точки интереса и карточки квартир</a></p>
+      <figure class="video-slot" id="video-tour">
+        <div class="video-poster"><img src="assets/overview.webp" alt="" loading="lazy"><span>МЕСТО ДЛЯ ВИДЕО · 25–35 С</span></div>
+        <figcaption><strong>Маршрут по сцене</strong><span>Общий план района, спуск к фонтану, прогулка, выбор квартиры и смена отделки.</span></figcaption>
+      </figure>
+  </section>
+  <section class="section frame" id="poi" aria-labelledby="poi-title">
+    <div class="section-head">
+      <div><p class="kicker"><span></span>АРХВИЗ · ИНТЕРАКТИВНЫЙ КАТАЛОГ</p><h2 id="poi-title">Обзор района и POI</h2></div>
+      <p>В режиме обзора можно выбрать квартиру, кафе, вход в метро, фонтан или другую точку района. Камера переводит взгляд на объект и открывает его карточку.</p>
+    </div>
+    <div class="gallery" data-photo-set>
+      <div class="gallery-view poi-gallery"><img src="assets/poi-overview.webp" alt="Обзор площади Сен-Мишель с панелью навигации" loading="lazy" width="1920" height="1080"></div>
+      <div class="gallery-footer">
+        <p aria-live="polite">Обзор площади с навигацией по категориям</p>
+        <div class="gallery-buttons" role="group" aria-label="Точки интереса">
+          <button type="button" class="gallery-button" aria-pressed="true" data-image="poi-overview" data-caption="Обзор площади с навигацией по категориям" data-alt="Обзор площади Сен-Мишель с панелью навигации">Обзор</button>
+          <button type="button" class="gallery-button" aria-pressed="false" data-image="poi-apartment" data-caption="Карточка квартиры и каталог с фильтрами по площади, цене и статусу" data-alt="Выбор квартиры: карточка лота и каталог на фасаде">Квартира</button>
+          <button type="button" class="gallery-button" aria-pressed="false" data-image="poi-cafe" data-caption="Открытая карточка кафе в режиме инфраструктуры" data-alt="Карточка кафе у площади с маркерами POI">Кафе</button>
+          <button type="button" class="gallery-button" aria-pressed="false" data-image="poi-metro" data-caption="Открытая карточка входа в метро" data-alt="Карточка метро у фонтана с маркерами POI">Метро</button>
+          <button type="button" class="gallery-button" aria-pressed="false" data-image="poi-fountain" data-caption="Открытая карточка фонтана Сен-Мишель" data-alt="Фонтан Сен-Мишель с открытой карточкой POI">Фонтан</button>
+        </div>
+      </div>
+    </div>
+    <div class="workflow-grid poi-workflow">
+      <div><h3>Данные здания</h3><p>У каждого здания с записью GIS есть карточка по клику. В ней показываются доступные сведения: адрес, высота, этажность, назначение и идентификатор.</p><a class="evidence-link" href="#gis-card">Пример карточки</a></div>
+      <div><h3>CRM для продаж квартир</h3><p>Интеграция с CRM связывает лот с фасадом и просмотром квартиры. В демонстрации 45 квартир на 15 фасадах, с тестовыми площадями и ценами. Из карточки можно перейти в интерьер.</p></div>
+      <div><h3>Отдельные ракурсы и видимость</h3><p>Для 21 городской точки и 45 квартир настроены ракурсы. Скрытые маркеры прекращают обновляться после затухания, а в прогулке обзорные POI отключаются.</p></div>
+    </div>
+  </section>
+  <section class="pipeline section" id="pipeline" aria-labelledby="pipeline-title">
+    <div class="frame">
+      <div class="section-head">
+        <div><p class="kicker"><span></span>ИНСТРУМЕНТ ДЛЯ РЕДАКТОРА UNREAL</p><h2 id="pipeline-title">Генератор типовых зданий</h2></div>
+        <p>Генератор ищет среди доступных типовых проектов здание, которое подходит по параметрам GeoGIS. Если подходящий вариант найден, инструмент воссоздаёт здание из его модулей и ставит его на карту по координатам исходного контура.</p>
+      </div>
+      <div class="pipeline-grid">
+        <div class="pipeline-info">
+          <p class="address-label">АРХИТЕКТУРНЫЙ ПРОТОТИП · 1866</p>
+          <h3>3 place Saint-Michel</h3><p class="generator-credit">Угловой дом на rue de la Huchette. Архитектурный порядок фасадов площади задал Габриэль Давиу (Gabriel Davioud).</p>
+          <div class="pipeline-buttons" role="group" aria-label="Этапы генерации">
+            <button type="button" data-stage="source" aria-pressed="true" aria-controls="pipeline-view"><span>Исходная геометрия</span><small>Контур IGN BD TOPO</small></button>
+            <button type="button" data-stage="modules" aria-pressed="false" aria-controls="pipeline-view"><span>Модульное здание</span><small>Предпросмотр из Unreal Engine</small></button>
+            <button type="button" data-stage="editor" aria-pressed="false" aria-controls="pipeline-view"><span>Вкладка генератора</span><small>Адрес и параметры здания</small></button>
+          </div>
+          <p class="stage-detail" id="stage-detail" aria-live="polite">Исходная высота до карниза — 19,1 м. Идентификатор здания связывает адреса и геометрию при обновлении данных.</p>
+        </div>
+        <figure id="pipeline-view" class="pipeline-view">
+          <div class="pipeline-media">
+            <canvas id="footprint" width="880" height="550" role="img" aria-label="Контур здания 3 place Saint-Michel сверху по данным IGN BD TOPO">Контур здания по геоданным IGN BD TOPO.</canvas>
+            <img id="module-image" src="assets/generator-compare.webp" alt="Сравнение исходной GIS-геометрии и модульного здания в генераторе" loading="lazy" width="1920" height="1037" hidden>
+          </div>
+          <figcaption id="stage-caption">Вид сверху · IGN BD TOPO · Север вверху</figcaption>
+        </figure>
+      </div>
+      <figure class="evidence-shot" id="generator-compare">
+        <img src="assets/generator-compare.webp" alt="Генератор зданий: слева исходная GIS-геометрия, справа модульное здание" width="1920" height="1037" loading="lazy">
+        <figcaption>
+          <span class="evidence-pair"><strong>Исходная GIS-геометрия</strong> · слева</span>
+          <span class="evidence-pair"><strong>Модульное здание</strong> · справа</span>
+          <span>Один кадр Compare в Building Generator подтверждает исходный massing и результат сборки для 3 place Saint-Michel.</span>
+        </figcaption>
+      </figure>
+      <div class="workflow-grid">
+        <div><h3>Подбор типового проекта</h3><p>Для дома № 3 берём контур IGN BD TOPO, высоту 19,1 м и семь надземных уровней. Генератор сопоставляет длины фасадов и высоту с доступными типовыми проектами и проверяет, как их модули раскладываются по участку.</p></div>
+        <div><h3>Автоматическая раскладка</h3><p>Пилот использует модули типового парижского фасада, чтобы воспроизвести пропорции дома № 3: модуль первого этажа, фасадные секции 3 и 6 м, карниз и мансарду. Секции раскладываются по сторонам реального контура.</p></div>
+        <div><h3>Постановка и обновление</h3><p>Художник сравнивает GIS-объём и сборку и проверяет входы, углы, балконы и стыки крыши. Генератор может поставить здание в активный уровень по координатам и обновить его по ID.</p></div>
+      </div>
+      <details class="technical-note building-card" id="gis-card" open>
+        <summary>Данные здания · 3 place Saint-Michel</summary>
+        <figure class="gis-card-shot">
+          <img src="assets/gis-card.webp" alt="Карточка здания в редакторе Building Generator с выбранным 3 place Saint-Michel и атрибутами GIS" width="1919" height="1038" loading="lazy">
+          <figcaption>Карточка в редакторе: выбранное здание и его атрибуты GIS читаются в инспекторе.</figcaption>
+        </figure>
+        <dl>
+          <div><dt>Адрес</dt><dd>3 place Saint-Michel / 36–38 rue de la Huchette</dd></div>
+          <div><dt>Построено</dt><dd>1866, по материалам исторической комиссии</dd></div>
+          <div><dt>Высота и этажность</dt><dd>19,1 м · 7 надземных уровней по BD TOPO</dd></div>
+          <div><dt>Идентификатор RNB</dt><dd>D15PZP2Y74MS</dd></div>
+        </dl>
+        <p><a class="evidence-link" href="https://cdn.paris.fr/paris/2020/04/15/ac5751141d533244228102bfceed7d49.pdf">Commission du Vieux Paris, стр. 29–31</a></p>
+      </details>
+      <figure class="video-slot" id="video-generator">
+        <div class="video-poster"><img src="assets/editor.webp" alt="" loading="lazy"><span>МЕСТО ДЛЯ ВИДЕО · 20–30 С</span></div>
+        <figcaption><strong>От адреса до постановки на карту</strong><span>Поиск адреса, подбор типового проекта, сравнение GIS-объёма и сборки, постановка здания в уровень.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="section tone-section" id="weather" aria-labelledby="weather-title">
+    <div class="frame">
+      <div class="section-head">
+        <div><p class="kicker"><span></span>ДИНАМИЧЕСКАЯ СИСТЕМА</p><h2 id="weather-title">Погода и время суток</h2></div>
+        <p>Динамическая система меняет время суток, освещение и погоду. В меню доступны ясная погода, облачность, дождь и снег. Состояние сохраняется при переходе между улицей и интерьером. Для плавной смены времени суток освещение временно пересчитывается быстрее.</p>
+      </div>
+      <div class="gallery" data-photo-set>
+        <div class="gallery-view photo-wide"><img src="assets/day.webp" alt="Площадь Сен-Мишель днём с фонтаном и фасадами" width="2400" height="1119" loading="lazy"></div>
+        <div class="gallery-footer">
+          <p aria-live="polite">Дневной кадр площади с фонтаном и фасадами</p>
+          <div class="gallery-buttons" role="group" aria-label="Погода и освещение">
+            <button type="button" class="gallery-button" aria-pressed="true" data-image="day" data-caption="Дневной кадр площади с фонтаном и фасадами" data-alt="Площадь Сен-Мишель днём с фонтаном и фасадами">День</button>
+            <button type="button" class="gallery-button" aria-pressed="false" data-image="night" data-caption="Тот же ракурс площади ночью" data-alt="Площадь Сен-Мишель ночью с фонтаном и фасадами">Ночь</button>
+            <button type="button" class="gallery-button" aria-pressed="false" data-image="weather" data-caption="Панель погоды и времени суток в Walk Mode" data-alt="Меню прогулки с ползунком времени и выбором погоды">Панель погоды</button>
+          </div>
+        </div>
+      </div>
+      <div class="weather-video" data-weather-showcase>
+        <div class="subsection-head"><h3>Погода в движении</h3><p>Выберите время суток и состояние погоды, чтобы посмотреть соответствующую запись сцены.</p></div>
+        <div class="weather-controls">
+          <div class="weather-choices" role="group" aria-label="Время суток">
+            <button type="button" data-time="day" aria-pressed="true">День</button>
+            <button type="button" data-time="night" aria-pressed="false">Ночь</button>
+          </div>
+          <div class="weather-choices" role="group" aria-label="Погода">
+            <button type="button" data-weather="sunny" aria-pressed="true">Ясно</button>
+            <button type="button" data-weather="cloudy" aria-pressed="false">Облачно</button>
+            <button type="button" data-weather="rain" aria-pressed="false">Дождь</button>
+            <button type="button" data-weather="snow" aria-pressed="false">Снег</button>
+          </div>
+        </div>
+        <div class="weather-player">
+          <video controls playsinline preload="metadata" hidden></video>
+          <div class="weather-placeholder" role="status"><strong data-weather-label>День · Ясно</strong><span>Запись появится здесь</span></div>
+        </div>
+      </div>
+      <div class="technical-note" id="snow">
+        <h3>Снег, Wetness и Puddles</h3>
+        <p>Погодный слой вынесен в Material Function и подключён к Master Materials. Один и тот же слой добавляет снег, намокание и лужи поверх базовых материалов сцены.</p>
+        <p>Traces колёс передают точки контакта в локальный Render Target. Дорожный шейдер читает из него маску следов и меняет Normal снега в местах контакта. Погодные particles работают вокруг персонажа, а маска обновляется только рядом с Pawn.</p>
+      </div>
+      <figure class="video-slot" id="video-snow">
+        <div class="video-poster"><img src="assets/traffic-live.webp" alt="" loading="lazy"><span>МЕСТО ДЛЯ ВИДЕО · 8–12 С</span></div>
+        <figcaption><strong>Контакт колёс со снегом</strong><span>Низкая камера у колеса. Переход от чистого асфальта к заснеженному участку при снежной погоде.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="section frame" id="interface" aria-labelledby="interface-title">
+    <div class="section-head">
+      <div><p class="kicker"><span></span>UMG · SLATE · C++</p><h2 id="interface-title">Как устроен UI</h2></div>
+    </div>
+    <div class="gallery" data-photo-set>
+      <div class="gallery-view interface-gallery"><img src="assets/ui-walk.webp" alt="Интерфейс Walk Mode на площади Сен-Мишель" loading="lazy" width="1920" height="1038"></div>
+      <div class="gallery-footer">
+        <p aria-live="polite">Walk Mode: HUD прогулки на площади Сен-Мишель.</p>
+        <div class="gallery-buttons" role="group" aria-label="Кадры интерфейса из Unreal Engine">
+          <button type="button" class="gallery-button" aria-pressed="true" data-image="ui-walk" data-caption="Walk Mode: HUD прогулки на площади Сен-Мишель." data-alt="Интерфейс Walk Mode на площади Сен-Мишель">Walk Mode</button>
+          <button type="button" class="gallery-button" aria-pressed="false" data-image="ui-finish" data-caption="Interior: панель отделки открыта в туре по гостиной." data-alt="Интерфейс Interior с открытой панелью отделки">Interior</button>
+          <button type="button" class="gallery-button" aria-pressed="false" data-image="poi-apartment" data-caption="Каталог квартир: карточка лота и фильтры на фасаде." data-alt="Выбор квартиры с карточкой и каталогом на фасаде">Каталог</button>
+          <button type="button" class="gallery-button" aria-pressed="false" data-image="weather" data-caption="Панель погоды и времени суток в Walk Mode." data-alt="Меню прогулки с ползунком времени и выбором погоды">Погода</button>
+        </div>
+      </div>
+    </div>
+    <div class="workflow-grid">
+      <div><h3>HUD и управление</h3><p>Обзор работает на UMG и Blueprint, HUD прогулки и интерьера собран на C++ и Slate. При открытии панели HUD блокирует движение и поворот камеры. После закрытия управление возвращается Pawn.</p></div>
+      <div><h3>Состояние между картами</h3><p>GameInstanceSubsystem хранит выбранную квартиру и состояние погоды. При входе в интерьер восстанавливаются время суток и погода, а при возврате в обзор снова открывается выбранная карточка.</p></div>
+      <div><h3>Tick только для активных POI</h3><p>Скрытый POI завершает fade-out и отключает Actor Tick до следующего показа. После выхода из прогулки система восстанавливает только маркеры текущей вкладки.</p></div>
+    </div>
+  </section>
+  <section class="section frame" id="interior" aria-labelledby="interior-title">
+    <div class="section-head">
+      <div><p class="kicker"><span></span>РЕЖИМ КВАРТИРЫ</p><h2 id="interior-title">Интерактивная отделка</h2></div>
+      <p>Внутри квартиры можно менять оттенки стен и мебели, посмотреть результат в сцене и вернуть исходные цвета.</p>
+    </div>
+    <figure class="comparison" data-compare="interior">
+        <div class="comparison-media">
+          <img class="comparison-right" src="assets/interior-tint.webp" alt="Гостиная после смены оттенка стен в панели отделки" width="1920" height="1080" loading="lazy" draggable="false">
+          <img class="comparison-left" src="assets/interior-base.webp" alt="Гостиная с панелью отделки и исходным цветом стен" width="1920" height="1080" loading="lazy" draggable="false">
+          <span class="comparison-label comparison-label-left" aria-hidden="true">Исходный цвет</span>
+          <span class="comparison-label comparison-label-right" aria-hidden="true">Новый оттенок</span>
+          <span class="comparison-line" aria-hidden="true"><span>‹ ›</span></span>
+          <input type="range" min="0" max="100" step="1" value="50" aria-label="Разделитель кадров. Слева — Исходный цвет, справа — Новый оттенок" aria-valuetext="50% изображения слева">
+        </div>
+        <figcaption>Интерактивная отделка: два состояния стен в одной камере Unreal Engine</figcaption>
+      </figure>
+  </section>
+  <section class="section tone-section" id="traffic" aria-labelledby="traffic-title">
+    <div class="frame">
+      <div class="section-head">
+        <div><p class="kicker"><span></span>MASS TRAFFIC И ZONEGRAPH</p><h2 id="traffic-title">Транспорт на улицах</h2></div>
+        <p>Машины и автобусы движутся по сети полос ZoneGraph. На поворотах и перекрёстках они соблюдают очередность и фазы проезда, которые работают как виртуальные светофоры. При смене фазы следующий поток ждёт, пока проезд освободится. Вдали транспорт отображается инстансами.</p>
+      </div>
+      <figure class="traffic-scheme">
+        <img src="assets/traffic-scheme.webp?v=1" alt="Схема дорог ZoneGraph: полосы, узлы и перекрёсток у площади Сен-Мишель" width="1024" height="537" loading="lazy">
+        <figcaption>Схема дорог · вид сверху. Полосы ZoneGraph, направленные соединения и зона перекрёстка. 22 полосы и 28 направленных соединений.</figcaption>
+      </figure>
+      <p class="section-note">В двух десятиминутных тестах работали 26 машин, включая два автобуса. Замкнутая сеть позволяет им продолжать маршрут через мосты и набережную.</p>
+      <figure class="video-slot" id="video-traffic">
+        <div class="video-poster"><img src="assets/traffic-scheme.webp?v=1" alt="" loading="lazy"><span>МЕСТО ДЛЯ ВИДЕО · 12–18 С</span></div>
+        <figcaption><strong>Очередность проезда</strong><span>Два входящих потока в одном кадре. Поворот, уступка и возобновление движения после освобождения проезда.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="reimport frame section" id="reimport" aria-labelledby="reimport-title">
+    <div class="section-head">
+      <div><p class="kicker"><span></span>GEOJSON · IGN BD TOPO · NANITE</p><h2 id="reimport-title">Интеграция GeoGIS</h2></div>
+      <p>Вокруг площади подготовили GIS-застройку и рельеф на участке 5×5 км. Для городского фона обработали 37 599 контуров зданий и восемь карт высот. В основной сцене проверены 2 223 фоновых здания на 34 Nanite-тайлах.</p>
+    </div>
+    <div class="reimport-grid">
+      <figure class="gis-coverage">
+        <img src="assets/gis-coverage.webp" alt="Верхний кадр GIS-карты Парижа на участке 5 на 5 км со всеми четырьмя границами" width="2200" height="1238" loading="lazy">
+        <figcaption>GIS coverage · участок 5×5 км · 38 382 здания · центральная зона 600×600 м. Кадр показывает все четыре границы участка.</figcaption>
+      </figure>
+      <div class="reimport-summary">
+        <p class="address-label">СРАВНЕНИЕ СОСТОЯНИЯ УРОВНЯ</p>
+        <dl><div><dt>Точки интереса</dt><dd>21</dd></div><div><dt>Квартирные точки</dt><dd>45</dd></div><div><dt>Камеры</dt><dd>2</dd></div></dl>
+        <p>У всех этих объектов после обновления совпали имена и трансформации.</p>
+      </div>
+    </div>
+  </section>
+  <section class="section tone-section" id="rendering" aria-labelledby="rendering-title">
+    <div class="frame">
+      <div class="section-head">
+        <div><p class="kicker"><span></span>ПРОФИЛИРОВАНИЕ И ОПТИМИЗАЦИЯ</p><h2 id="rendering-title">Качество кадра и стоимость сцены</h2></div>
+        <p>Сравниваем число уникальных мешей для фоновой застройки и разбираем, как параметры освещения и сглаживания влияют на кадр.</p>
+      </div>
+      <div class="stat-band"><div><span>Уникальные меши в анализе GIS</span><strong>36 558 → 18 539</strong></div><div><span>Сокращение числа мешей</span><strong>−49,29%</strong></div><p>Офлайн-сравнение вариантов повторного использования геометрии. Числа относятся к набору GIS, а стоимость кадра измеряется отдельно.</p></div>
+      <div class="subsection-head"><h3>Внезапные засветки в кадре</h3><p>Воспроизвели засветку на фиксированной камере и отдельно проверили вклад непрямого света Lumen и экранных трассировок. Разделитель показывает одну из диагностических проверок.</p></div>
+      <figure class="comparison" data-compare="lumen">
+        <div class="comparison-media">
+          <img class="comparison-right" src="assets/lumen-off.webp" alt="Та же камера после отключения непрямого рассеянного света" loading="lazy" draggable="false">
+          <img class="comparison-left" src="assets/lumen-on.webp" alt="Ночная улица с включённым непрямым рассеянным светом" loading="lazy" draggable="false">
+          <span class="comparison-label comparison-label-left" aria-hidden="true">Lumen GI включён</span>
+          <span class="comparison-label comparison-label-right" aria-hidden="true">Lumen GI выключен</span>
+          <span class="comparison-line" aria-hidden="true"><span>‹ ›</span></span>
+          <input type="range" min="0" max="100" step="1" value="50" aria-label="Разделитель кадров. Слева — Lumen GI включён, справа — Lumen GI выключен" aria-valuetext="50% изображения слева">
+        </div>
+        <figcaption>Фиксированный ракурс. Слева непрямой рассеянный свет включён, справа выключен.</figcaption>
+      </figure>
+      <div class="technical-note" id="translucent">
+        <h3>Translucent · выделение квартир</h3>
+        <p>Новый материал выделяет квартиру прозрачной заливкой и тонким контуром. Контур сглаживается в экранных координатах, а заливка учитывает глубину и экспозицию. Выбранная зона читается днём и ночью без мигания и пересвеченного контура.</p><p>Для полупрозрачных поверхностей также настроили реактивную маску FSR. Усилили подавление данных прошлых кадров, чтобы уменьшить шлейфы при движении.</p>
+      </div>
+      <div class="technical-note" id="emissive">
+        <h3>Оптимизация emissive-материалов</h3>
+        <p>Для транспорта настроены отдельные маски и интенсивность фар, стоп-сигналов и указателей поворота. Материал получает состояние освещения из симуляции трафика. Неактивные каналы по умолчанию погашены.</p>
+      </div>
+      <div class="technical-note" id="foliage-fsr">
+        <h3>Nanite, анимация листвы и FSR</h3>
+        <p>Для анимированных деревьев настроили Velocity Output: запись Motion Vectors для World Position Offset перенесена из Depth Prepass в Base Pass, также включён Velocity для деформируемых вершин. FSR использует эти данные при Temporal Reconstruction листвы.</p>
+        <div class="foliage-comparison">
+          <figure><div class="foliage-video-placeholder"><span>BEFORE</span><strong>До настройки Motion Vectors</strong><small>Место для видео</small></div><figcaption>Исходная анимация листвы с FSR</figcaption></figure>
+          <figure><div class="foliage-video-placeholder"><span>AFTER</span><strong>После настройки Motion Vectors</strong><small>Место для видео</small></div><figcaption>Тот же ракурс и движение камеры</figcaption></figure>
+        </div>
+      </div>
+      <div class="technical-note" id="reflection-source">
+        <h3>Оптимизация отражений в исходниках UE</h3>
+        <p>При <code>DownsampleFactor=2</code> Reflection Tracing выполняется в пониженном разрешении, а Temporal Accumulation и Spatial Filtering идут отдельными Pass. Часть History Buffers хранится в разрешении сцены. Ghosting и Noise особенно заметны на лужах и зеркальных поверхностях.</p>
+        <p><strong>Предложенное изменение.</strong> Для <code>DownsampleFactor=2</code> объединить Temporal Reprojection и Spatial Filtering в одном Pass на пониженном разрешении. Проверка включает GPU Time, объём History Buffers и стабильность отражений на неподвижной и движущейся камере.</p>
+        <p class="section-note">Статус — проект оптимизации. Реализация и парный замер ещё впереди.</p>
+      </div>
+      <div class="technical-note" id="rendertrace">
+        <h3>Стабильный разбор GPU-трасс</h3>
+        <p>В исходниках Unreal Insights исправили обработку незавершённых интервалов командных списков в RenderTrace. После пересборки анализатор смог открыть и проблемную, и свежую трассы.</p>
+      </div>
+      <div class="benchmark" id="fsr">
+        <div class="subsection-head"><h3>Native AA и FSR Quality</h3><p>Для парного теста фиксируем камеру, погоду и выходное разрешение при включённом Nanite. В обоих режимах выключаем генерацию кадров и динамическое разрешение. После прогрева сравниваем медианный FPS и время GPU.</p></div>
+        <dl class="benchmark-spec"><div><dt>Native AA · FSR выкл.</dt><dd>TSR при 100% масштабе</dd><dd data-metrics="native">— FPS · — мс GPU</dd></div><div><dt>FSR Quality · FSR вкл.</dt><dd>Пресет Quality при том же выходном разрешении</dd><dd data-metrics="fsr">— FPS · — мс GPU</dd></div></dl>
+        <figure class="comparison" data-compare="fsr">
+        <div class="comparison-media">
+          <div class="comparison-placeholder comparison-right" aria-hidden="true">Кадр FSR Quality</div>
+          <div class="comparison-placeholder comparison-left" aria-hidden="true">Кадр Native AA</div>
+          <span class="comparison-label comparison-label-left" aria-hidden="true">Native AA</span>
+          <span class="comparison-label comparison-label-right" aria-hidden="true">FSR Quality</span>
+          <span class="comparison-line" aria-hidden="true"><span>‹ ›</span></span>
+          <input type="range" min="0" max="100" step="1" value="50" aria-label="Разделитель кадров. Слева — Native AA, справа — FSR Quality" aria-valuetext="50% изображения слева">
+        </div>
+        <figcaption>Места для парных кадров Unreal Engine. Перетащи разделитель, чтобы проверить сравнение.</figcaption>
+      </figure>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="bottom"><div class="frame"><div><a class="wordmark" href="#main">Saint<span>–</span>Michel</a><p>ArchViz и Technical Art в Unreal Engine</p></div><a class="back" href="#main">К началу кейса</a></div></footer>
+</body>
+</html>
